@@ -1,10 +1,13 @@
 import 'dotenv/config'
 
-export const getAuthToken = async () => {
+export const getAuthToken = async (
+  clientId = process.env.COGNITO_CLIENT_ID,
+  clientSecret = process.env.COGNITO_CLIENT_SECRET
+) => {
   const params = new URLSearchParams({
     grant_type: 'client_credentials',
-    client_id: process.env.COGNITO_CLIENT_ID,
-    client_secret: process.env.COGNITO_CLIENT_SECRET
+    client_id: clientId,
+    client_secret: clientSecret
   })
 
   if (process.env.COGNITO_SCOPE) {
