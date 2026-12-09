@@ -55,6 +55,28 @@ Run just the CRM case checks:
 
     npm run test:tag "@crm"
 
+Run on your machine, against the public API gateway:
+
+- Use Node 24 with `NODE_OPTIONS=--use-system-ca`. Node 22 fails with `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`.
+- `@internal-url` scenarios fail locally by design. They need the internal service URL, which only exists on CDP. Skip them with `--tags "not @internal-url"`.
+- Passing a feature path does not narrow the run, because it is added to the paths in `cucumber.json`. Select scenarios with tags.
+
+## Coverage
+
+Every error case checks the response message as well as the status code, so a
+wrong rejection reason fails the test. Areas covered:
+
+- Auth: missing, malformed, tampered and wrong-pool tokens, each with its own message.
+- Initiate: required fields, length and number limits, redirect rules.
+- Callback: payload validation, malformed JSON, oversize body, duplicate handling.
+- Read endpoints: query validation, paging order and cursor, response shape, security headers.
+- Full journey: every allowed file type, rejected types, size limits, and the final stage and checksum.
+
+The XLSM and DOCM rows build the multipart body by hand to keep the camel-cased
+MIME type. Node's FormData lower-cases it, and the CDP Uploader rejects the
+lower-cased value. Browsers also send it lower-cased, so real XLSM and DOCM
+uploads may be rejected too (raised as a bug).
+
 ## CRM case scenarios
 
 The `@crm` scenarios check that a submission produces exactly one CRM case,

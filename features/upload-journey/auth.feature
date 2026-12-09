@@ -4,40 +4,52 @@ Feature: Authentication on protected endpoints
   Scenario: Initiate rejects a request with no token
     Given I have no auth token
     When I attempt to initiate an upload session
-    Then the auth response status should be 401
+    Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 
   @auth
   Scenario: Initiate rejects a request with an invalid token
     Given I have an invalid auth token
     When I attempt to initiate an upload session
-    Then the auth response status should be 401
+    Then the auth response should be a 401 Unauthorized error with message "Invalid token structure"
+
+  @auth
+  Scenario: Blob endpoint rejects a real token with a tampered signature
+    Given I have an auth token with a tampered signature
+    When I attempt to retrieve a blob for a fake file id
+    Then the auth response should be a 401 Unauthorized error with message "Invalid token signature"
+
+  @auth
+  Scenario: Blob endpoint rejects a token issued by another Cognito user pool
+    Given I have an auth token from another Cognito user pool signed with an untrusted key
+    When I attempt to retrieve a blob for a fake file id
+    Then the auth response should be a 401 Unauthorized error with message "Token payload iss value not allowed"
 
   @auth
   Scenario: Status endpoint rejects a request with no token
     Given I have no auth token
     When I attempt to check the status of a fake upload
-    Then the auth response status should be 401
+    Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 
   @auth
   Scenario: Blob endpoint rejects a request with no token
     Given I have no auth token
     When I attempt to retrieve a blob for a fake file id
-    Then the auth response status should be 401
+    Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 
   @auth
   Scenario: Initiate rejects a request using the Basic authorisation scheme
     When I attempt to initiate an upload session with Basic credentials
-    Then the auth response status should be 401
+    Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 
   @auth
   Scenario: Initiate rejects a request with an empty Bearer token
     When I attempt to initiate an upload session with the Authorization header "Bearer "
-    Then the auth response status should be 401
+    Then the auth response should be a 401 Unauthorized error with message "Bad HTTP authentication header format"
 
   @auth
   Scenario: Metadata endpoint rejects a request with no token
     When I send a GET request to "/api/v1/metadata/sbi/123456789" without an auth token
-    Then the response status should be 401
+    Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 
   @auth
   Scenario Outline: A client not on the allowlist cannot access the <route> route

@@ -16,6 +16,18 @@ Feature: Callback endpoint validation
     And the second callback response should confirm the duplicate was ignored
     And only one record should exist in MongoDB for that fileId
 
+  # Asserts current behaviour. Whether the new file should be stored is an open
+  # product question on FLS1-272.
+  @callback
+  Scenario: Duplicate callback that also carries a new file is ignored as a whole
+    Given a valid callback payload with a single complete file
+    When the callback payload is posted to the object processor
+    And the same callback payload is posted again with a new file added
+    Then the second callback response status should be 200
+    And the second callback response should confirm the duplicate was ignored
+    And only one record should exist in MongoDB for that fileId
+    And the new file from the second callback should not be stored
+
   @callback
   Scenario: Callback payload with a missing required field is rejected
     Given a callback payload with the sbi field missing
@@ -29,6 +41,7 @@ Feature: Callback endpoint validation
     When the callback payload is posted to the object processor
     Then the callback response status should be 201
     And the callback response body should indicate validation failure
+    And no metadata should be stored for that callback
 
   @callback
   Scenario: Callback with uploadStatus pending is persisted as a validation failure
@@ -36,6 +49,7 @@ Feature: Callback endpoint validation
     When the callback payload is posted to the object processor
     Then the callback response status should be 201
     And the callback response body should indicate validation failure
+    And no metadata should be stored for that callback
 
   @callback
   Scenario Outline: Callback with an inconsistent complete file is persisted as a validation failure: <case>
@@ -43,13 +57,40 @@ Feature: Callback endpoint validation
     When the callback payload is posted to the object processor
     Then the callback response status should be 201
     And the callback response body should indicate validation failure
+    And no metadata should be stored for that callback
 
     Examples:
-      | case                     | field          | value            |
-      | file status rejected     | fileStatus     | \"rejected\"     |
-      | checksum not base64      | checksumSha256 | \"not base64!\"  |
-      | zero content length      | contentLength  | 0                |
-      | hasError present         | hasError       | true             |
+      | case                    | field          | value                                    |
+      | file status rejected    | fileStatus     | \"rejected\"                             |
+      | checksum not base64     | checksumSha256 | \"not base64!\"                          |
+      | zero content length     | contentLength  | 0                                        |
+      | hasError present        | hasError       | true                                     |
+      | fileId not a UUID       | fileId         | \"not-a-uuid\"                           |
+      | fileId a UUID v1        | fileId         | \"3f1c2b6e-8a4d-11ee-9b7a-1c2d3e4f5a6b\" |
+      | contentType not allowed | contentType    | \"application/zip\"                      |
+
+  @callback
+  Scenario: Callback with a filename over 255 characters is persisted as a validation failure
+    Given a valid callback payload with a filename of 256 characters
+    When the callback payload is posted to the object processor
+    Then the callback response status should be 201
+    And the callback response body should indicate validation failure
+    And no metadata should be stored for that callback
+
+  @callback
+  Scenario Outline: Callback with an invalid <case> is persisted as a validation failure
+    Given a valid callback payload with "<path>" set to JSON "<value>"
+    When the callback payload is posted to the object processor
+    Then the callback response status should be 201
+    And the callback response body should indicate validation failure
+    And no metadata should be stored for that callback
+
+    Examples:
+      | case                  | path         | value                     |
+      | form with no file     | form         | {\"note\": \"text only\"} |
+      | sbi below the minimum | metadata.sbi | 1000                      |
+      | crn above the maximum | metadata.crn | 10000000000               |
+      | frn above the maximum | metadata.frn | 10000000000               |
 
   @callback
   Scenario Outline: Callback with a complete file missing <field> is persisted as a validation failure
@@ -57,6 +98,7 @@ Feature: Callback endpoint validation
     When the callback payload is posted to the object processor
     Then the callback response status should be 201
     And the callback response body should indicate validation failure
+    And no metadata should be stored for that callback
 
     Examples:
       | field    |
@@ -89,3 +131,15 @@ Feature: Callback endpoint validation
       | case                 | value                                      |
       | malformed value      | \"not-a-uuid\"                             |
       | no matching session  | \"3f1c2b6e-8a4d-4f0e-9b7a-1c2d3e4f5a6b\"   |
+
+  @callback
+  Scenario: Callback with a malformed JSON body is rejected with 400
+    When a malformed JSON body is posted to the callback endpoint
+    Then the callback response status should be 400
+    And the callback response should be a 400 "Bad Request" error with message "Invalid request payload JSON format"
+
+  @callback
+  Scenario: Callback with a body over 1 MB is rejected with 413
+    When a callback body larger than 1 MB is posted to the callback endpoint
+    Then the callback response status should be 413
+    And the callback response should be a 413 "Request Entity Too Large" error with message "Payload content length greater than maximum allowed: 1048576"

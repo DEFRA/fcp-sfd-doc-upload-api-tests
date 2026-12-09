@@ -2,6 +2,11 @@ import { Given, When, Then } from '@cucumber/cucumber'
 import { strict as assert } from 'assert'
 import { buildInitiatePayload } from '../../fixtures/initiate-payload.js'
 import { bearer, unauthenticatedRequest } from '../../fixtures/api-client.js'
+import {
+  decodeClaims,
+  signWithLocalKey,
+  tamperSignature
+} from '../../fixtures/jwt.js'
 
 const MALFORMED_ID = '00000000-0000-0000-0000-000000000000'
 
@@ -15,6 +20,20 @@ Given('I have no auth token', function () {
 Given('I have an invalid auth token', function () {
   this.authTestToken = 'this-is-not-a-real-token'
 })
+
+Given('I have an auth token with a tampered signature', function () {
+  this.authTestToken = tamperSignature(this.token)
+})
+
+Given(
+  'I have an auth token from another Cognito user pool signed with an untrusted key',
+  function () {
+    const { iss } = decodeClaims(this.token)
+    this.authTestToken = signWithLocalKey(this.token, {
+      iss: `${iss.slice(0, iss.lastIndexOf('_'))}_UntrustedPool`
+    })
+  }
+)
 
 When('I attempt to initiate an upload session', async function () {
   this.authResponse = await unauthenticatedRequest(
@@ -44,10 +63,27 @@ When('I attempt to retrieve a blob for a fake file id', async function () {
   )
 })
 
-Then('the auth response status should be {int}', function (expectedStatus) {
-  assert.equal(
-    this.authResponse.status,
-    expectedStatus,
-    `Expected ${expectedStatus}, got ${this.authResponse.status}`
-  )
-})
+// Locally the base URL is the public API gateway, which runs its own Cognito
+// authoriser on some routes and answers before the service is reached. On CDP the
+// internal URL is used, so the service always answers with a hapi Boom error.
+Then(
+  'the auth response should be a 401 Unauthorized error with message {string}',
+  async function (expectedMessage) {
+    const response = this.authResponse ?? this.response
+    const body = this.authResponse
+      ? await this.authResponse.json().catch(() => null)
+      : this.responseBody
+    const details = `Got ${response.status}: ${JSON.stringify(body)}`
+
+    assert.equal(response.status, 401, details)
+
+    if (response.headers.get('x-amzn-errortype') === 'UnauthorizedException') {
+      assert.deepEqual(body, { message: 'Unauthorized' }, details)
+      return
+    }
+
+    assert.equal(body?.statusCode, 401, details)
+    assert.equal(body.error, 'Unauthorized', details)
+    assert.equal(body.message, expectedMessage, details)
+  }
+)
