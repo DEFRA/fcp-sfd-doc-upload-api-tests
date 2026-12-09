@@ -13,6 +13,7 @@
     "test": "npm run clean && cucumber-js",
     "test:tag": "cucumber-js --tags",
     "test:dry": "cucumber-js --dry-run",
+    "test:helpers": "node --test \"fixtures/**/*.test.js\"",
     "test:smoke": "cucumber-js --tags @smoke",
     "test:parallel": "npm run clean && cucumber-js --parallel 4",
     "format": "prettier --write \"**/*.{js,md,json}\"",

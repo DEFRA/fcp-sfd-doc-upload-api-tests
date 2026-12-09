@@ -76,17 +76,51 @@ export const listFiles = (form) => Object.values(form).flat()
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+// Only these fields are reported, never the response body. The body holds the
+// test SBI, CRN and FRN, which would end up in the console and in Allure.
+const describeStatus = (world, response, text) => {
+  let data
+  try {
+    data = JSON.parse(text).data
+  } catch {
+    data = undefined
+  }
+
+  return [
+    `HTTP ${response.status}`,
+    `uploadStatus: ${data?.uploadStatus ?? 'n/a'}`,
+    `stage: ${data?.stage ?? 'n/a'}`,
+    `uploadId: ${world.uploadId}`,
+    `trace.id: ${world.traceId}`
+  ].join(', ')
+}
+
 // Polls the status endpoint until the upload leaves "pending". A 4xx fails
-// immediately, since waiting will not fix it. A 5xx is retried, and the last
-// status and body are reported if the upload never completes.
-export const pollUntilComplete = async (world) => {
-  const deadline = Date.now() + POLL_TIMEOUT_MS
+// immediately, since waiting will not fix it. A 5xx is retried. Each request and
+// each wait is capped to the time left, so the whole poll stays within timeoutMs.
+export const pollUntilComplete = async (
+  world,
+  { timeoutMs = POLL_TIMEOUT_MS, intervalMs = POLL_INTERVAL_MS } = {}
+) => {
+  const deadline = Date.now() + timeoutMs
   let last = 'no response'
 
-  while (Date.now() < deadline) {
-    const response = await apiRequest(world, world.statusUrl)
-    const text = await response.text()
-    last = `${response.status} ${text}`
+  while (deadline - Date.now() > 0) {
+    let response
+    let text
+    try {
+      response = await apiRequest(world, world.statusUrl, {
+        timeoutMs: deadline - Date.now()
+      })
+      text = await response.text()
+    } catch (error) {
+      if (error.name === 'TimeoutError') {
+        break
+      }
+      throw error
+    }
+
+    last = describeStatus(world, response, text)
 
     if (response.status >= 400 && response.status < 500) {
       throw new Error(`Status endpoint returned ${last}`)
@@ -99,10 +133,13 @@ export const pollUntilComplete = async (world) => {
       }
     }
 
-    await sleep(POLL_INTERVAL_MS)
+    const remaining = deadline - Date.now()
+    if (remaining > 0) {
+      await sleep(Math.min(intervalMs, remaining))
+    }
   }
 
   throw new Error(
-    `Upload did not complete within ${POLL_TIMEOUT_MS / 1000}s. Last status response: ${last}`
+    `Upload did not complete within ${timeoutMs / 1000}s. Last status: ${last}`
   )
 }

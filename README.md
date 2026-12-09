@@ -32,6 +32,10 @@ Check that every step in the feature files has a definition, without calling any
 
     npm run test:dry
 
+Run the offline tests for the helpers (token cache and status polling). They use controlled responses and time, so they need no credentials or deployed services:
+
+    npm run test:helpers
+
 Run the smoke scenarios (a handful covering health, auth, callback and the full journey):
 
     npm run test:smoke
