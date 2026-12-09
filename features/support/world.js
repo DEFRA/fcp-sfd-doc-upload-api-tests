@@ -1,8 +1,9 @@
 import 'dotenv/config'
-import { setWorldConstructor } from '@cucumber/cucumber'
+import { World, setWorldConstructor } from '@cucumber/cucumber'
 
-class UploadWorld {
-  constructor() {
+class UploadWorld extends World {
+  constructor(options) {
+    super(options)
     this.baseUrl = process.env.OBJECT_PROCESSOR_URL
     this.token = null
     this.traceId = null

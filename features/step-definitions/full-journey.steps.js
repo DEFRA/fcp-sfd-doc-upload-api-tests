@@ -35,6 +35,10 @@ const assertFilesPresent = (world, expectedFilenames) => {
     files.map((file) => file.filename).sort(),
     [...expectedFilenames].sort()
   )
+  assert.ok(
+    files.every((file) => file.fileId),
+    'Expected every file to have a fileId'
+  )
   assert.equal(
     new Set(files.map((file) => file.fileId)).size,
     files.length,
