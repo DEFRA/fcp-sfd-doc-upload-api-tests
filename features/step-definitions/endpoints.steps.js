@@ -1,6 +1,10 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import { strict as assert } from 'assert'
 import { getAuthToken } from '../../fixtures/auth.js'
+import {
+  apiRequest,
+  unauthenticatedRequest
+} from '../../fixtures/api-client.js'
 
 Given('I have a token for a client not on the allowlist', async function () {
   const clientId = process.env.COGNITO_NON_ALLOWLISTED_CLIENT_ID
@@ -35,10 +39,6 @@ Given(
 
 When('I request the {string} route', async function (route) {
   const headers = {}
-
-  if (this.token) {
-    headers.Authorization = `Bearer ${this.token}`
-  }
   if (this.cdpRequestId) {
     headers['x-cdp-request-id'] = this.cdpRequestId
   }
@@ -56,19 +56,21 @@ When('I request the {string} route', async function (route) {
     throw new Error(`Unsupported route: ${route}`)
   }
 
-  this.response = await fetch(`${this.baseUrl}${path}`, { headers })
+  this.response = this.token
+    ? await apiRequest(this, path, { headers })
+    : await unauthenticatedRequest(this, path, { headers })
   this.responseBody = await this.response.json().catch(() => null)
 })
 
 When('I send a GET request to {string}', async function (path) {
-  const headers = { Authorization: `Bearer ${this.token}` }
+  const headers = {}
   if (this.cdpRequestId) {
     headers['x-cdp-request-id'] = this.cdpRequestId
   }
 
-  this.response = await fetch(`${this.baseUrl}${path}`, {
-    headers
-  })
+  this.response = this.token
+    ? await apiRequest(this, path, { headers })
+    : await unauthenticatedRequest(this, path, { headers })
   this.responseBody = await this.response.json().catch(() => null)
 })
 
@@ -80,7 +82,7 @@ When(
       headers['x-cdp-request-id'] = this.cdpRequestId
     }
 
-    this.response = await fetch(`${this.baseUrl}${path}`, { headers })
+    this.response = await unauthenticatedRequest(this, path, { headers })
     this.responseBody = await this.response.json().catch(() => null)
   }
 )
