@@ -1,13 +1,30 @@
 Feature: Authentication on protected endpoints
 
+  # The initiate, status and metadata routes sit behind the public API gateway, which has
+  # its own Cognito authoriser. From a laptop it rejects these requests first, with a
+  # generic message. So each one has two scenarios: a 401 check that runs anywhere, and
+  # a check of the service's own message that needs the internal URL (CDP only).
+
   @auth @smoke
   Scenario: Initiate rejects a request with no token
+    Given I have no auth token
+    When I attempt to initiate an upload session
+    Then the auth response should be a 401 rejection
+
+  @auth @internal-url
+  Scenario: Initiate gives the service message for a request with no token
     Given I have no auth token
     When I attempt to initiate an upload session
     Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 
   @auth
   Scenario: Initiate rejects a request with an invalid token
+    Given I have an invalid auth token
+    When I attempt to initiate an upload session
+    Then the auth response should be a 401 rejection
+
+  @auth @internal-url
+  Scenario: Initiate gives the service message for an invalid token
     Given I have an invalid auth token
     When I attempt to initiate an upload session
     Then the auth response should be a 401 Unauthorized error with message "Invalid token structure"
@@ -28,6 +45,12 @@ Feature: Authentication on protected endpoints
   Scenario: Status endpoint rejects a request with no token
     Given I have no auth token
     When I attempt to check the status of a fake upload
+    Then the auth response should be a 401 rejection
+
+  @auth @internal-url
+  Scenario: Status endpoint gives the service message for a request with no token
+    Given I have no auth token
+    When I attempt to check the status of a fake upload
     Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 
   @auth
@@ -39,15 +62,30 @@ Feature: Authentication on protected endpoints
   @auth
   Scenario: Initiate rejects a request using the Basic authorisation scheme
     When I attempt to initiate an upload session with Basic credentials
+    Then the auth response should be a 401 rejection
+
+  @auth @internal-url
+  Scenario: Initiate gives the service message for the Basic authorisation scheme
+    When I attempt to initiate an upload session with Basic credentials
     Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 
   @auth
   Scenario: Initiate rejects a request with an empty Bearer token
     When I attempt to initiate an upload session with the Authorization header "Bearer "
+    Then the auth response should be a 401 rejection
+
+  @auth @internal-url
+  Scenario: Initiate gives the service message for an empty Bearer token
+    When I attempt to initiate an upload session with the Authorization header "Bearer "
     Then the auth response should be a 401 Unauthorized error with message "Bad HTTP authentication header format"
 
   @auth
   Scenario: Metadata endpoint rejects a request with no token
+    When I send a GET request to "/api/v1/metadata/sbi/123456789" without an auth token
+    Then the auth response should be a 401 rejection
+
+  @auth @internal-url
+  Scenario: Metadata endpoint gives the service message for a request with no token
     When I send a GET request to "/api/v1/metadata/sbi/123456789" without an auth token
     Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 

@@ -38,6 +38,8 @@ Feature: Read endpoints and service health
       | cursor not hexadecimal    | after=zzzzzzzzzzzzzzzzzzzzzzzz | "after" must only contain hexadecimal characters |
       | unknown query parameter   | foo=bar                        | "foo" is not allowed                           |
 
+  # The metadata scenarios that read ${TEST_USER_SBI} rely on that shared SBI already
+  # holding records (at least 4 for the paging scenario). They do not create their own.
   @metadata
   Scenario: Metadata endpoint accepts the largest page size of 200
     When I send a GET request to "/api/v1/metadata/sbi/${TEST_USER_SBI}?pageSize=200"

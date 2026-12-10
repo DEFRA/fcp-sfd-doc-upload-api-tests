@@ -88,9 +88,17 @@ Feature: Callback endpoint validation
     Examples:
       | case                  | path         | value                     |
       | form with no file     | form         | {\"note\": \"text only\"} |
-      | sbi below the minimum | metadata.sbi | 1000                      |
       | crn above the maximum | metadata.crn | 10000000000               |
       | frn above the maximum | metadata.frn | 10000000000               |
+
+  # Not checked for storage: the metadata endpoint only looks up by SBI, and it rejects
+  # an SBI of 1000 as invalid, so a record stored under it could not be found.
+  @callback
+  Scenario: Callback with an SBI below the minimum is persisted as a validation failure
+    Given a valid callback payload with "metadata.sbi" set to JSON "1000"
+    When the callback payload is posted to the object processor
+    Then the callback response status should be 201
+    And the callback response body should indicate validation failure
 
   @callback
   Scenario Outline: Callback with a complete file missing <field> is persisted as a validation failure

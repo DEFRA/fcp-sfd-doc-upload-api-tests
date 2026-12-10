@@ -63,25 +63,48 @@ When('I attempt to retrieve a blob for a fake file id', async function () {
   )
 })
 
-// Locally the base URL is the public API gateway, which runs its own Cognito
-// authoriser on some routes and answers before the service is reached. On CDP the
-// internal URL is used, so the service always answers with a hapi Boom error.
+const readAuthResponse = async (world) => {
+  const response = world.authResponse ?? world.response
+  const body = world.authResponse
+    ? await world.authResponse.json().catch(() => null)
+    : world.responseBody
+  return {
+    response,
+    body,
+    details: `Got ${response.status}: ${JSON.stringify(body)}`
+  }
+}
+
+// Passes whether the public API gateway or the service rejected the request. The
+// gateway runs its own Cognito authoriser on some routes and answers before the
+// service is reached, so this does not prove the reason for the rejection.
+Then('the auth response should be a 401 rejection', async function () {
+  const { response, body, details } = await readAuthResponse(this)
+
+  assert.equal(response.status, 401, details)
+
+  if (response.headers.get('x-amzn-errortype') === 'UnauthorizedException') {
+    assert.deepEqual(body, { message: 'Unauthorized' }, details)
+    return
+  }
+
+  assert.equal(body?.statusCode, 401, details)
+  assert.equal(body.error, 'Unauthorized', details)
+})
+
+// The service must have answered, so the message is its own. This needs the internal
+// URL: the public gateway can reject the request first with a generic message.
 Then(
   'the auth response should be a 401 Unauthorized error with message {string}',
   async function (expectedMessage) {
-    const response = this.authResponse ?? this.response
-    const body = this.authResponse
-      ? await this.authResponse.json().catch(() => null)
-      : this.responseBody
-    const details = `Got ${response.status}: ${JSON.stringify(body)}`
+    const { response, body, details } = await readAuthResponse(this)
 
     assert.equal(response.status, 401, details)
-
-    if (response.headers.get('x-amzn-errortype') === 'UnauthorizedException') {
-      assert.deepEqual(body, { message: 'Unauthorized' }, details)
-      return
-    }
-
+    assert.notEqual(
+      response.headers.get('x-amzn-errortype'),
+      'UnauthorizedException',
+      `The gateway rejected the request before the service was reached. ${details}`
+    )
     assert.equal(body?.statusCode, 401, details)
     assert.equal(body.error, 'Unauthorized', details)
     assert.equal(body.message, expectedMessage, details)

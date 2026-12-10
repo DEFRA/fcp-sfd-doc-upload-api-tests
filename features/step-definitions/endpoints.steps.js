@@ -198,8 +198,12 @@ Then(
 
 Then('each metadata record should be for the requested SBI', function () {
   const sbi = Number(new URL(this.response.url).pathname.split('/').at(-1))
+  // The SBI is a real test identity, so a mismatch is reported without its value.
   for (const record of this.responseBody.data) {
-    assert.equal(record.metadata.sbi, sbi)
+    assert.ok(
+      record.metadata.sbi === sbi,
+      'Expected every record to be for the requested SBI'
+    )
   }
 })
 
