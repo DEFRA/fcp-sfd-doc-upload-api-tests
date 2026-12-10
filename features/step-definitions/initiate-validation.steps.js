@@ -22,6 +22,28 @@ Given('an initiate payload without {string}', function (path) {
   this.invalidInitiatePayload = deletePath(buildInitiatePayload(), path)
 })
 
+Given(
+  'an initiate payload with {string} set to a string of {int} characters',
+  function (path, length) {
+    this.invalidInitiatePayload = setPath(
+      buildInitiatePayload(),
+      path,
+      'a'.repeat(length)
+    )
+  }
+)
+
+Given(
+  'an initiate payload with {string} set to the largest {int} digit number',
+  function (path, digits) {
+    this.invalidInitiatePayload = setPath(
+      buildInitiatePayload(),
+      path,
+      Number('9'.repeat(digits))
+    )
+  }
+)
+
 const postInitiateWithAuthorization = (world, authorizationHeader) =>
   unauthenticatedRequest(world, '/api/v1/uploader/initiate', {
     method: 'POST',
@@ -63,6 +85,17 @@ Then('the initiate validation error should reference {string}', function (key) {
     `Expected validation.keys to include '${key}', got: ${JSON.stringify(this.initiateResponseBody.validation.keys)}`
   )
 })
+
+Then(
+  'the initiate validation message should include {string}',
+  function (expected) {
+    const { message } = this.initiateResponseBody
+    assert.ok(
+      message.includes(expected),
+      `Expected message to include '${expected}', got: "${message}"`
+    )
+  }
+)
 
 Then(
   'the initiate response should contain a valid upload session',

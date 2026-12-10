@@ -4,11 +4,13 @@ import { RUN_ID } from './run-id.js'
 
 let counter = 0
 
+export const testSbi = () => Number(process.env.TEST_USER_SBI)
+
 export const buildCallbackPayload = () => {
   counter += 1
   const submissionId = randomUUID()
   const fileId = randomUUID()
-  const sbi = Number(process.env.TEST_USER_SBI)
+  const sbi = testSbi()
   const crn = Number(process.env.TEST_USER_CRN)
   const frn = Number(process.env.TEST_USER_FRN)
   const reference = `TEST-REF-${RUN_ID}-${String(counter).padStart(3, '0')}`

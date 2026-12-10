@@ -27,6 +27,14 @@ export const getMetadataRecords = async ({
       headers: { ...bearer(token), ...traceHeaders(traceId) }
     })
 
+    // An SBI with no documents at all answers 404, which here means an empty result.
+    if (response.status === 404 && pageNumber === 1) {
+      const notFound = await response.json().catch(() => null)
+      if (notFound?.message === 'No documents found') {
+        return records
+      }
+    }
+
     assert.equal(response.status, 200, `Expected 200, got ${response.status}`)
 
     const body = await response.json()

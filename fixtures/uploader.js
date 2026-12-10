@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { strict as assert } from 'node:assert'
 import { apiRequest, request } from './api-client.js'
 import { buildInitiatePayload } from './initiate-payload.js'
@@ -18,12 +19,15 @@ export const readFixture = (filename) => {
 }
 
 // The fixture PDF padded with spaces to the requested size, built in memory.
-export const buildLargeFile = (sizeInMB) => {
+export const buildPaddedFile = (sizeInBytes) => {
   const pdf = readFixture('test-document.pdf')
-  const buffer = Buffer.alloc(sizeInMB * 1024 * 1024, 0x20)
+  const buffer = Buffer.alloc(sizeInBytes, 0x20)
   pdf.copy(buffer, 0)
   return buffer
 }
+
+export const buildLargeFile = (sizeInMB) =>
+  buildPaddedFile(sizeInMB * 1024 * 1024)
 
 // Starts an upload session and stores its URLs on the world. The payload can be
 // adjusted first, for example to set a unique reference.
@@ -50,20 +54,25 @@ export const initiateUpload = async (world, adjustPayload) => {
 }
 
 // files: [{ filename, content, type, field }]. Without a field, files are named
-// file-upload-1, file-upload-2 and so on.
+// file-upload-1, file-upload-2 and so on. The body is built by hand because
+// Blob/FormData lower-case the part Content-Type, and CDP Uploader matches the
+// declared type case-sensitively (e.g. application/vnd.ms-excel.sheet.macroEnabled.12).
 export const postFiles = (world, files, { timeoutMs } = {}) => {
-  const formData = new FormData()
-  files.forEach(({ field, filename, content, type }, index) => {
-    formData.append(
-      field ?? `file-upload-${index + 1}`,
-      new Blob([content], { type }),
-      filename
-    )
-  })
+  const boundary = `----fls-test-${randomUUID()}`
+  const parts = files.flatMap(({ field, filename, content, type }, index) => [
+    Buffer.from(
+      `--${boundary}\r\n` +
+        `Content-Disposition: form-data; name="${field ?? `file-upload-${index + 1}`}"; filename="${filename}"\r\n` +
+        `Content-Type: ${type}\r\n\r\n`
+    ),
+    Buffer.from(content),
+    Buffer.from('\r\n')
+  ])
 
   return request(world.uploadUrl, {
     method: 'POST',
-    body: formData,
+    headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
+    body: Buffer.concat([...parts, Buffer.from(`--${boundary}--\r\n`)]),
     redirect: 'manual',
     timeoutMs
   })
