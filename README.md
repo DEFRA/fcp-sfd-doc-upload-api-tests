@@ -10,6 +10,7 @@ Uses Cucumber + Node fetch to drive HTTP-level tests against the object processo
 - A `.env` file with the following variables (see `.env.example`):
   - `OBJECT_PROCESSOR_URL` -- base URL for the object processor
   - `COGNITO_TOKEN_URL`, `COGNITO_CLIENT_ID`, `COGNITO_CLIENT_SECRET` -- Cognito OAuth credentials
+  - `COGNITO_NON_ALLOWLISTED_CLIENT_ID`, `COGNITO_NON_ALLOWLISTED_CLIENT_SECRET` -- credentials for the client that should be denied access to protected routes
   - `TEST_USER_SBI`, `TEST_USER_CRN`, `TEST_USER_FRN` -- real user identity in Dynamics 365 test instance
   - `TEST_S3_BUCKET` -- environment-specific S3 bucket name
   - Optional: `COGNITO_SCOPE`, `REQUEST_TIMEOUT_MS` (default 30000), `POLL_INTERVAL_MS` (default 500) and `POLL_TIMEOUT_MS` (default 20000)
@@ -96,6 +97,7 @@ Configuration is supplied per environment:
 
 - `cdp-app-config` (`services/fcp-sfd-doc-upload-api-tests/`) -- proxy settings in `defaults.env`, and `OBJECT_PROCESSOR_URL`, `COGNITO_TOKEN_URL`, `COGNITO_CLIENT_ID`, `TEST_USER_SBI`, `TEST_USER_CRN`, `TEST_USER_FRN` and `TEST_S3_BUCKET` in each environment file
 - Portal **Secrets** tab for the test suite -- `COGNITO_CLIENT_SECRET`
+- Portal **Secrets** tab for the test suite -- `COGNITO_NON_ALLOWLISTED_CLIENT_ID` and `COGNITO_NON_ALLOWLISTED_CLIENT_SECRET`, the credentials for a second Cognito client that is not on the object processor allowlist
 
 The Cognito token request leaves the platform, so it goes through the outbound proxy. Node's built-in `fetch` uses the proxy when `NODE_USE_ENV_PROXY=1` is set, which requires Node.js 22.21 or later.
 

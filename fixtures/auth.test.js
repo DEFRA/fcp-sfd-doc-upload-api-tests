@@ -45,6 +45,19 @@ test('concurrent callers share one token request', async () => {
   assert.equal(fetchMock.mock.callCount(), 1)
 })
 
+test('does not reuse a token for a different Cognito client', async () => {
+  let count = 0
+  const fetchMock = mock.method(globalThis, 'fetch', async () =>
+    tokenResponse(`token-${++count}`)
+  )
+  const { getAuthToken } = await freshAuth()
+
+  assert.equal(await getAuthToken(), 'token-1')
+  assert.equal(await getAuthToken('other-client', 'other-secret'), 'token-2')
+  assert.equal(await getAuthToken(), 'token-1')
+  assert.equal(fetchMock.mock.callCount(), 2)
+})
+
 test('gets a new token once it is within 60 seconds of expiring', async () => {
   let count = 0
   const fetchMock = mock.method(globalThis, 'fetch', async () =>

@@ -4,14 +4,14 @@ const EXPIRY_MARGIN_MS = 60 * 1000
 const DEFAULT_TOKEN_LIFETIME_SECONDS = 3600
 const TOKEN_REQUEST_TIMEOUT_MS = 15 * 1000
 
-let cachedToken = null
-let tokenRequest = null
+const cachedTokens = new Map()
+const tokenRequests = new Map()
 
-const requestToken = async () => {
+const requestToken = async (clientId, clientSecret) => {
   const params = new URLSearchParams({
     grant_type: 'client_credentials',
-    client_id: process.env.COGNITO_CLIENT_ID,
-    client_secret: process.env.COGNITO_CLIENT_SECRET
+    client_id: clientId,
+    client_secret: clientSecret
   })
 
   if (process.env.COGNITO_SCOPE) {
@@ -39,21 +39,31 @@ const requestToken = async () => {
   }
 }
 
-// One token is shared by every scenario in the run and replaced shortly before it
-// expires. Concurrent callers share a single in-flight request.
-export const getAuthToken = async () => {
+// Cache separately for each Cognito client so auth scenarios cannot reuse the
+// main test client's token for the non-allowlisted client.
+export const getAuthToken = async (
+  clientId = process.env.COGNITO_CLIENT_ID,
+  clientSecret = process.env.COGNITO_CLIENT_SECRET
+) => {
+  const cacheKey = JSON.stringify([clientId, clientSecret])
+  const cachedToken = cachedTokens.get(cacheKey)
+
   if (cachedToken && Date.now() < cachedToken.expiresAt) {
     return cachedToken.value
   }
 
-  tokenRequest ??= requestToken()
-    .then((token) => {
-      cachedToken = token
-      return token
-    })
-    .finally(() => {
-      tokenRequest = null
-    })
+  let tokenRequest = tokenRequests.get(cacheKey)
+  if (!tokenRequest) {
+    tokenRequest = requestToken(clientId, clientSecret)
+      .then((token) => {
+        cachedTokens.set(cacheKey, token)
+        return token
+      })
+      .finally(() => {
+        tokenRequests.delete(cacheKey)
+      })
+    tokenRequests.set(cacheKey, tokenRequest)
+  }
 
   return (await tokenRequest).value
 }
