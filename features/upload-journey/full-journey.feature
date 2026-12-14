@@ -39,6 +39,13 @@ Feature: Full document upload journey
       | ODT      | test-document.odt      | application/vnd.oasis.opendocument.text                                   | application/vnd.oasis.opendocument.text                                   |
       | PPTX     | test-presentation.pptx | application/vnd.openxmlformats-officedocument.presentationml.presentation | application/vnd.openxmlformats-officedocument.presentationml.presentation |
       | XLS      | test-spreadsheet.xls   | application/vnd.ms-excel                                                  | application/x-cfb                                                         |
+
+    # Known bug FLS1-284: since cdp-uploader upgraded file-type, these are detected as the
+    # lower-case macroenabled types, which object-processor rejects, so the status call
+    # returns 502. Remove the tags and set detectedType to the lower-case type once fixed.
+    @knownIssue @FLS1-284
+    Examples:
+      | fileType | filename               | contentType                                                               | detectedType                                                              |
       | XLSM     | test-spreadsheet.xlsm  | application/vnd.ms-excel.sheet.macroEnabled.12                            | application/vnd.openxmlformats-officedocument.spreadsheetml.sheet         |
       | DOCM     | test-word.docm         | application/vnd.ms-word.document.macroEnabled.12                          | application/vnd.openxmlformats-officedocument.wordprocessingml.document   |
 

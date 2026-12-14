@@ -60,6 +60,7 @@ Run on your machine, against the public API gateway:
 - Use Node 24 with `NODE_OPTIONS=--use-system-ca`. Node 22 fails with `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`.
 - `@internal-url` and `@crm` scenarios fail locally by design. They need the internal service URL (only on CDP) or the CRM secret. Skip them with `--tags "not @internal-url and not @crm"`.
 - The public gateway has its own Cognito authoriser on the initiate, status and metadata routes. From a laptop it rejects a bad or missing token with a generic `Unauthorized` before the service is reached. Each of those auth cases therefore has a 401 check that runs anywhere, and a `@internal-url` twin that checks the service's own message on CDP.
+- `@knownIssue` marks a scenario that fails because of an open bug, with the ticket as a second tag (for example `@FLS1-284`). It is not excluded from runs, so it stays red until the bug is fixed. Remove the tags when the ticket is closed.
 - Passing a feature path does not narrow the run, because it is added to the paths in `cucumber.json`. Select scenarios with tags.
 
 ## Coverage
