@@ -86,7 +86,7 @@ Feature: Authentication on protected endpoints
 
   @auth @internal-url
   Scenario: Metadata endpoint gives the service message for a request with no token
-    When I send a GET request to "/api/v1/metadata/sbi/123456789" without an auth token
+    When I send a GET request to "/api/v1/metadata/sbi/800000000" without an auth token
     Then the auth response should be a 401 Unauthorized error with message "Missing authentication"
 
   @auth
