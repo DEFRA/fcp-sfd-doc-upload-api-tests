@@ -22,8 +22,8 @@ Feature: Full document upload journey
     And the uploaded file should be retrievable via the SBI metadata endpoint
 
     # detectedType is what CDP Uploader sniffs from the content. It reports none for plain
-    # text, application/x-cfb for legacy Office files, and the plain OOXML type for
-    # macro-enabled files (the fixtures contain no macros).
+    # text and application/x-cfb for legacy Office files. XLSM and DOCM are in the
+    # outline below.
     Examples:
       | fileType | filename               | contentType                                                               | detectedType                                                              |
       | PDF      | test-document.pdf      | application/pdf                                                           | application/pdf                                                           |
@@ -40,10 +40,21 @@ Feature: Full document upload journey
       | PPTX     | test-presentation.pptx | application/vnd.openxmlformats-officedocument.presentationml.presentation | application/vnd.openxmlformats-officedocument.presentationml.presentation |
       | XLS      | test-spreadsheet.xls   | application/vnd.ms-excel                                                  | application/x-cfb                                                         |
 
-    # Known bug FLS1-284: since cdp-uploader upgraded file-type, these are detected as the
-    # lower-case macroenabled types, which object-processor rejects, so the status call
-    # returns 502. Remove the tags and set detectedType to the lower-case type once fixed.
-    @knownIssue @FLS1-284
+  # Known bug FLS1-284: since cdp-uploader upgraded file-type, these are detected as the
+  # lower-case macroenabled types, which object-processor rejects, so the status call
+  # returns 502. Kept apart from the outline above because Allure only links a ticket
+  # from tags on the scenario itself. Once fixed, merge these rows back into that
+  # outline and set detectedType to the lower-case type.
+  @file-types @mongo-persistence @knownIssue @issue=FLS1-284
+  Scenario Outline: Upload journey works for macro-enabled file type <fileType>
+    Given I initiate an upload session with valid metadata
+    When I upload a "<filename>" of type "<contentType>" to the CDP Uploader
+    And I poll the status endpoint until the upload completes
+    Then the upload status should be "success"
+    And "<filename>" should be accepted with detected content type "<detectedType>"
+    And the response should contain the correct file metadata for "<filename>"
+    And the uploaded file should be retrievable via the SBI metadata endpoint
+
     Examples:
       | fileType | filename               | contentType                                                               | detectedType                                                              |
       | XLSM     | test-spreadsheet.xlsm  | application/vnd.ms-excel.sheet.macroEnabled.12                            | application/vnd.openxmlformats-officedocument.spreadsheetml.sheet         |
