@@ -13,7 +13,7 @@ Feature: CRM case creation for an upload submission
   # They require read-only Dataverse credentials. Without them the scenarios
   # skip rather than fail.
 
-  @crm @crm-case
+  @crm @crm-case @issue=FLS1-156
   Scenario: A single file submission creates exactly one CRM case
     Given read-only CRM access is configured
     And I initiate an upload session with a unique CRM test reference
@@ -23,7 +23,7 @@ Feature: CRM case creation for an upload submission
     And exactly one CRM case should exist for the test reference
     And the CRM case should have exactly one online submission
 
-  @crm @crm-case
+  @crm @crm-case @issue=FLS1-156
   Scenario: Every file in a submission attaches to the same CRM case
     Given read-only CRM access is configured
     And I initiate an upload session with a unique CRM test reference

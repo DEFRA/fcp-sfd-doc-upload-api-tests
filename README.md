@@ -55,6 +55,15 @@ Run just the CRM case checks:
 
     npm run test:tag "@crm"
 
+Run on your machine, against the public API gateway:
+
+- Use Node 24 with `NODE_OPTIONS=--use-system-ca`. Node 22 fails with `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`.
+- `@internal-url` and `@crm` scenarios fail locally by design. They need the internal service URL (only on CDP) or the CRM secret. Skip them with `--tags "not @internal-url and not @crm"`.
+- The public gateway has its own Cognito authoriser on the initiate, status and metadata routes. From a laptop it rejects a bad or missing token with a generic `Unauthorized` before the service is reached. Each of those auth cases therefore has a 401 check that runs anywhere, and a `@internal-url` twin that checks the service's own message on CDP.
+- `@knownIssue` marks a scenario that fails because of an open bug. It is not excluded from runs, so it stays red until the bug is fixed. Remove the tag when the ticket is closed.
+- `@issue=FLS1-123` adds a link to that Jira ticket on the scenario in the Allure report. It is set up in `cucumber.js`. Put it on the Scenario line, not on an `Examples:` block, which Allure ignores. Use it on known issues and on scenarios that guard a past defect.
+- Passing a feature path does not narrow the run, because it is added to the paths in `cucumber.js`. Select scenarios with tags.
+
 ## CRM case scenarios
 
 The `@crm` scenarios check that a submission produces exactly one CRM case,
