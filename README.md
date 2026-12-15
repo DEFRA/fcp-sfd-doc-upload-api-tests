@@ -64,23 +64,6 @@ Run on your machine, against the public API gateway:
 - `@issue=FLS1-123` adds a link to that Jira ticket on the scenario in the Allure report. It is set up in `cucumber.js`. Put it on the Scenario line, not on an `Examples:` block, which Allure ignores. Use it on known issues and on scenarios that guard a past defect.
 - Passing a feature path does not narrow the run, because it is added to the paths in `cucumber.js`. Select scenarios with tags.
 
-## Coverage
-
-Every error case checks the response message as well as the status code, so a
-wrong rejection reason fails the test. Areas covered:
-
-- Auth: missing, malformed, tampered and wrong-pool tokens, each with its own message (the initiate, status and metadata messages are checked on CDP only, see above).
-- Initiate: required fields, length and number limits, redirect rules.
-- Callback: payload validation, malformed JSON, oversize body, duplicate handling.
-- Read endpoints: query validation, paging order and cursor, response shape, security headers.
-- Full journey: every allowed file type, rejected types, size limits, and the final stage and checksum.
-
-The XLSM and DOCM rows build the multipart body by hand to keep the camel-cased
-MIME type. Node's FormData lower-cases it, and the CDP Uploader rejects the
-lower-cased value. Browsers also send it lower-cased, so real XLSM and DOCM
-uploads may be rejected too (FLS1-273). Separately, the XLSM and DOCM rows
-currently fail on Test because the status call returns 502 (FLS1-284).
-
 ## CRM case scenarios
 
 The `@crm` scenarios check that a submission produces exactly one CRM case,
