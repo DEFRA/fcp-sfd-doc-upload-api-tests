@@ -100,7 +100,7 @@ Status polling fails straight away on a 4xx, retries a 5xx, and reports the last
 
 ## Running on the CDP Platform
 
-Run the suite from the Test Suites section of the CDP Portal. The portal runs the latest image built by the Publish workflow on `main`.
+Run the suite from the Test Suites section of the CDP Portal. The portal runs the highest version image built by the Publish workflow on `main`. There is no version picker, and image tags are immutable, so a throwaway publish from a branch leaves an image that blocks the same version on `main`. Don't publish from branches.
 
 Configuration is supplied per environment:
 
