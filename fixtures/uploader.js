@@ -55,8 +55,8 @@ export const initiateUpload = async (world, adjustPayload) => {
 
 // files: [{ filename, content, type, field }]. Without a field, files are named
 // file-upload-1, file-upload-2 and so on. The body is built by hand because
-// Blob/FormData lower-case the part Content-Type, and CDP Uploader matches the
-// declared type case-sensitively (e.g. application/vnd.ms-excel.sheet.macroEnabled.12).
+// Blob/FormData lower-case the part Content-Type, so a camel-case declared type
+// (e.g. application/vnd.ms-excel.sheet.macroEnabled.12) is sent exactly as given.
 export const postFiles = (world, files, { timeoutMs } = {}) => {
   const boundary = `----fls-test-${randomUUID()}`
   const parts = files.flatMap(({ field, filename, content, type }, index) => [
