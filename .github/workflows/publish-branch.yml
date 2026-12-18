@@ -1,0 +1,30 @@
+name: Publish branch (throwaway)
+
+on:
+  push:
+    branches:
+      - chore/FLS2-584-publish-branch
+
+permissions:
+  id-token: write
+  contents: write
+  pull-requests: write
+
+env:
+  AWS_REGION: eu-west-2
+  AWS_ACCOUNT_ID: "094954420758"
+
+jobs:
+  build:
+    name: Build, version and publish prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Build the test suite
+        uses: DEFRA/cdp-build-action/build-test@main
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          prerelease: true
+          prerelease-suffix: fls2-584
