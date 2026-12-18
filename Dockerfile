@@ -1,4 +1,4 @@
-FROM node:22.22.0-slim
+FROM node:22.24.0-slim
 
 ENV TZ="Europe/London"
 
