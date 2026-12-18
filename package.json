@@ -4,7 +4,7 @@
   "type": "module",
   "description": "",
   "engines": {
-    "node": ">=22.22.0"
+    "node": ">=22.24.0"
   },
   "author": "Defra DDTS",
   "license": "OGL-UK-3.0",
@@ -42,5 +42,13 @@
     "fcp-sfd-core": "github:DEFRA/fcp-sfd-core#95f58ade56b2d0dd0f15bdcba6a5f37a54bcc939",
     "husky": "9.1.7",
     "prettier": "3.4.2"
+  },
+  "overrides": {
+    "@cucumber/cucumber": {
+      "semver": "7.8.6"
+    },
+    "flat-cache": {
+      "rimraf": "6.1.4"
+    }
   }
 }

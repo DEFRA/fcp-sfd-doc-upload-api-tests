@@ -6,7 +6,7 @@ Uses Cucumber + Node fetch to drive HTTP-level tests against the object processo
 
 ## Prerequisites
 
-- Node.js >= 22.22.0
+- Node.js >= 22.24.0
 - A `.env` file with the following variables (see `.env.example`):
   - `OBJECT_PROCESSOR_URL` -- base URL for the object processor
   - `COGNITO_TOKEN_URL`, `COGNITO_CLIENT_ID`, `COGNITO_CLIENT_SECRET` -- Cognito OAuth credentials
